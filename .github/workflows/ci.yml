@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host:
+    name: host (ASan + UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the test suite
+        run: make test-host
+      - name: Check layering
+        run: make check-layering
+      - name: Check vectors are current
+        run: |
+          pip install cryptography
+          python3 tools/gen_vectors.py --check
+      - name: Check verifier agrees with the C
+        run: |
+          pip install cryptography
+          python3 tools/verifier.py --self-test
+
+  qemu:
+    name: qemu (mps2-an500, Cortex-M7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-system-arm
+      - name: Run the test suite
+        run: make test-qemu
+
+  teensy:
+    name: teensy 4.1 build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build
+        run: pio run -e teensy41
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: .pio/build/teensy41/firmware.hex
