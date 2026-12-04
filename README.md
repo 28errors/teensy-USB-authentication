@@ -106,24 +106,7 @@ vendor/      Monocypher (Ed25519), unmodified
 `core/` doesn't include a single Arduino header. That's the rule that lets it
 run in three places, and `make check-layering` fails the build if I break it.
 
-## What it doesn't do
 
-Listing this honestly, because the alternative is overselling it.
-
-- **The secret is in flash, and flash is readable.** With the board and some
-  patience you can pull the key out. Real products use a chip that locks its
-  keys, which this isn't.
-- **No secure boot.** Nothing checks the firmware itself hasn't been changed.
-- **The passphrase is compiled in.** Fine for a demo, not for shipping.
-- **No heartbeat.** Once trusted, the computer stays trusting even if you yank
-  the key out. About 30 more lines, not written yet.
-- **I didn't write the crypto.** Monocypher does that, properly and in
-  constant time. Writing Ed25519 myself would have been a terrible idea.
-
-## Adding the sensor (optional)
-
-Not needed for any of the above. It's there because reading a chip over a bus
-is a different skill from signing bytes, and I wanted both.
 
 Any BME280 breakout with its own pull-up resistors, about $12. Set
 `HAVE_I2C_SENSOR` to 1 in `platform/teensy/board_config.h`, then:
