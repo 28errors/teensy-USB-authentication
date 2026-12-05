@@ -123,7 +123,7 @@ vendor/      Monocypher (Ed25519), unmodified
 `core/` doesn't include a single Arduino header. That's the rule that lets it
 run in three places, and `make check-layering` fails the build if I break it.
 
-
+## Adding a sensor
 
 Any BME280 breakout with its own pull-up resistors, about $12. Set
 `HAVE_I2C_SENSOR` to 1 in `platform/teensy/board_config.h`, then:
