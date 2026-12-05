@@ -37,6 +37,7 @@ MAX_PAYLOAD = 64
 TYPE_CHALLENGE = 1
 TYPE_RESPONSE = 2
 TYPE_HELLO = 3
+TYPE_STATUS = 4
 
 CHALLENGE_BYTES = 32
 PUBLIC_KEY_BYTES = 32
@@ -251,6 +252,30 @@ def run_against_serial(args) -> int:
             if args.show_key and not args.also_test:
                 return 0
 
+        if args.status:
+            transport.send(build_frame(TYPE_STATUS, b""))
+            reply = transport.read_frame(timeout=3.0)
+            if reply is None:
+                print("no status reply")
+                return 1
+            ftype, st = reply
+            if ftype != TYPE_STATUS or len(st) != 11:
+                print(f"unexpected status reply: type {ftype}, {len(st)} bytes")
+                return 1
+            state_code = st[0]
+            answered = int.from_bytes(st[1:5], "big")
+            rejected = int.from_bytes(st[5:9], "big")
+            temp = int.from_bytes(st[9:11], "big", signed=True)
+            names = {0: "idle", 1: "answered", 2: "revoked"}
+            print(f"  state    {names.get(state_code, state_code)}")
+            print(f"  answered {answered}")
+            print(f"  rejected {rejected}")
+            if temp == -32768:
+                print("  sensor   none fitted")
+            else:
+                print(f"  sensor   {temp / 100:.2f} C")
+            return 0
+
         rounds = args.rounds
         failures = 0
 
@@ -389,6 +414,9 @@ def main(argv=None) -> int:
         "--expect-key",
         metavar="HEX",
         help="pinned public key (64 hex chars). Refuse any other device.",
+    )
+    parser.add_argument(
+        "--status", action="store_true", help="ask the key for its counters instead of verifying"
     )
     parser.add_argument(
         "--rounds", type=int, default=1, help="how many challenges to send"
