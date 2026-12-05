@@ -17,20 +17,38 @@ static uint8_t g_public_key[SIGN_PUBLIC_BYTES];
 static FrameParser g_parser;
 static Session g_session;
 
-static uint8_t g_tx[FRAME_HEADER_BYTES + SIGN_SIGNATURE_BYTES + FRAME_CRC_BYTES];
+static void send_frame(uint8_t type, const uint8_t *payload, uint16_t len)
+{
+    uint8_t tx[FRAME_HEADER_BYTES + FRAME_MAX_PAYLOAD + FRAME_CRC_BYTES];
+    size_t n = frame_build(type, payload, len, tx, sizeof(tx));
+    if (n > 0) {
+        platform.write(tx, n);
+    }
+}
 
 static void send_hello(void)
 {
-
     uint8_t payload[8 + SIGN_PUBLIC_BYTES];
     put_u64_be(payload, platform.device_uid());
     memcpy(payload + 8, g_public_key, SIGN_PUBLIC_BYTES);
+    send_frame(FRAME_TYPE_HELLO, payload, sizeof(payload));
+}
 
-    size_t n = frame_build(FRAME_TYPE_HELLO, payload, sizeof(payload), g_tx,
-                           sizeof(g_tx));
-    if (n > 0) {
-        platform.write(g_tx, n);
+static void send_status(void)
+{
+    SessionStatus st;
+    if (session_read_status(&g_session, &st) != 0) {
+        return;
     }
+
+    uint8_t payload[11];
+    payload[0] = st.state;
+    put_u32_be(payload + 1, st.answered);
+    put_u32_be(payload + 5, st.rejected);
+    payload[9] = (uint8_t)((uint16_t)st.temp_c100 >> 8);
+    payload[10] = (uint8_t)(st.temp_c100 & 0xFF);
+
+    send_frame(FRAME_TYPE_STATUS, payload, sizeof(payload));
 }
 
 static void handle_frame(const Frame *f)
@@ -39,15 +57,14 @@ static void handle_frame(const Frame *f)
 
     SessionResult r = session_handle(&g_session, f, g_secret_key, signature);
 
-    if (r != SESSION_RESULT_OK) {
+    if (r == SESSION_RESULT_STATUS) {
+        send_status();
+        return;
+    }
 
-        uint8_t payload[2];
-        payload[0] = (uint8_t)r;
-        payload[1] = 0;
-        size_t n = frame_build(FRAME_TYPE_RESPONSE, payload, 2, g_tx, sizeof(g_tx));
-        if (n > 0) {
-            platform.write(g_tx, n);
-        }
+    if (r != SESSION_RESULT_OK) {
+        uint8_t code = (uint8_t)r;
+        send_frame(FRAME_TYPE_RESPONSE, &code, 1);
         if (DEBUG_SERIAL) {
             Serial.print("[key] rejected: ");
             Serial.println(session_state_name(g_session.state));
@@ -55,11 +72,7 @@ static void handle_frame(const Frame *f)
         return;
     }
 
-    size_t n = frame_build(FRAME_TYPE_RESPONSE, signature, SIGN_SIGNATURE_BYTES,
-                           g_tx, sizeof(g_tx));
-    if (n > 0) {
-        platform.write(g_tx, n);
-    }
+    send_frame(FRAME_TYPE_RESPONSE, signature, SIGN_SIGNATURE_BYTES);
 }
 
 void setup()
