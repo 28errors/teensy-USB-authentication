@@ -43,6 +43,22 @@ python tools/verifier.py --port COM5 --expect-key da77aab7...59e066
 Now a different Teensy gets rejected, and so does yours if you reflash it with
 a different passphrase. That's the whole point, so it's worth doing once.
 
+If you want to know what the key has been up to without reflashing it, ask it:
+
+```bash
+python tools/verifier.py --port COM5 --status
+```
+
+```
+  state    answered
+  answered 3
+  rejected 0
+  sensor   none fitted
+```
+
+That works even after the session is revoked, which is handy when you're
+working out why something stopped answering.
+
 ## If you don't have a Teensy
 
 Two of the three things it runs on don't need hardware.
@@ -79,13 +95,14 @@ software check out. They can't patch a chip.
 
 ## What's tested
 
-35 tests, 450 checks. They run twice, once on my PC with memory checkers on,
+39 tests, 466 checks. They run twice, once on my PC with memory checkers on,
 and once inside QEMU on an emulated Cortex-M7.
 
 - the checksum matches the standard value
 - messages split into pieces, or several at once, still parse
 - garbage, bad checksums, and oversized messages get rejected
 - sending the same question twice kills the session, and it stays dead
+- asking for status doesn't use up a challenge or change the state
 - Ed25519 gives the same bytes every time, so tests can compare exactly
 - 1,000 malformed messages, none accepted
 - the C code and Python produce the exact same signatures
@@ -98,7 +115,7 @@ agrees with itself.
 ```
 core/        the actual logic, no hardware in here
 platform/    teensy, qemu, and pc versions of the four things it needs
-tests/       35 tests, shared by the PC and the emulator
+tests/       39 tests, shared by the PC and the emulator
 tools/       verifier.py, and the script that makes the test vectors
 vendor/      Monocypher (Ed25519), unmodified
 ```
