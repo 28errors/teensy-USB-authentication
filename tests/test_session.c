@@ -169,3 +169,63 @@ TEST(session_replay_ring_wraps)
     CHECK_EQ(s.state, SESSION_ANSWERED);
     CHECK_EQ(s.replay_count, (uint32_t)(SESSION_REPLAY_SLOTS + 10));
 }
+
+TEST(session_status_does_not_consume_challenge)
+{
+    uint8_t seed[32], sk[SIGN_SECRET_BYTES], pk[SIGN_PUBLIC_BYTES];
+    test_seed(seed);
+    signer_init(sk, pk, seed);
+
+    Session s;
+    session_init(&s);
+    uint8_t sig[SIGN_SIGNATURE_BYTES];
+
+    SessionStatus st;
+    CHECK_EQ(session_read_status(&s, &st), 0);
+    CHECK_EQ(st.state, SESSION_IDLE);
+    CHECK_EQ(st.answered, 0);
+    CHECK_EQ(st.rejected, 0);
+
+    Frame probe;
+    probe.type = FRAME_TYPE_STATUS;
+    probe.payload_len = 0;
+    CHECK_EQ(session_handle(&s, &probe, sk, sig), SESSION_RESULT_STATUS);
+    CHECK_EQ(s.state, SESSION_IDLE);
+    CHECK_EQ(s.answered, 0);
+    CHECK_EQ(s.rejected, 0);
+
+    Frame f;
+    make_challenge(&f, 99);
+    CHECK_EQ(session_handle(&s, &f, sk, sig), SESSION_RESULT_OK);
+
+    CHECK_EQ(session_read_status(&s, &st), 0);
+    CHECK_EQ(st.state, SESSION_ANSWERED);
+    CHECK_EQ(st.answered, 1);
+}
+
+TEST(session_status_with_payload_is_rejected)
+{
+    uint8_t seed[32], sk[SIGN_SECRET_BYTES], pk[SIGN_PUBLIC_BYTES];
+    test_seed(seed);
+    signer_init(sk, pk, seed);
+
+    Session s;
+    session_init(&s);
+    uint8_t sig[SIGN_SIGNATURE_BYTES];
+
+    Frame probe;
+    probe.type = FRAME_TYPE_STATUS;
+    probe.payload_len = 3;
+    CHECK_EQ(session_handle(&s, &probe, sk, sig), SESSION_RESULT_BAD_CHALLENGE);
+    CHECK_EQ(s.state, SESSION_REVOKED);
+}
+
+TEST(session_status_null_args)
+{
+    SessionStatus st;
+    Session s;
+    session_init(&s);
+
+    CHECK_EQ(session_read_status(NULL, &st), -1);
+    CHECK_EQ(session_read_status(&s, NULL), -1);
+}

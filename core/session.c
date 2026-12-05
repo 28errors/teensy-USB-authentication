@@ -43,6 +43,15 @@ SessionResult session_handle(Session *s,
         return SESSION_RESULT_REVOKED;
     }
 
+    if (in->type == FRAME_TYPE_STATUS) {
+        if (in->payload_len != 0) {
+            s->state = SESSION_REVOKED;
+            s->rejected++;
+            return SESSION_RESULT_BAD_CHALLENGE;
+        }
+        return SESSION_RESULT_STATUS;
+    }
+
     if (in->type != FRAME_TYPE_CHALLENGE ||
         in->payload_len != SESSION_CHALLENGE_BYTES) {
         s->state = SESSION_REVOKED;
@@ -82,4 +91,23 @@ const char *session_state_name(SessionState st)
     default:
         return "?";
     }
+}
+
+int session_read_status(const Session *s, SessionStatus *out)
+{
+    if (s == NULL || out == NULL) {
+        return -1;
+    }
+
+    out->state = (uint8_t)s->state;
+    out->answered = s->answered;
+    out->rejected = s->rejected;
+
+    int16_t temp = 0;
+    if (platform.read_temperature(&temp) != 0) {
+        temp = -32768;
+    }
+    out->temp_c100 = temp;
+
+    return 0;
 }

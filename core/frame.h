@@ -12,7 +12,8 @@
 typedef enum {
     FRAME_TYPE_CHALLENGE = 1,
     FRAME_TYPE_RESPONSE = 2,
-    FRAME_TYPE_HELLO = 3
+    FRAME_TYPE_HELLO = 3,
+    FRAME_TYPE_STATUS = 4
 } FrameType;
 
 typedef struct {
