@@ -3,7 +3,7 @@
 A Teensy that proves it's really itself.
 
 Your computer asks it a question. The key signs the question using a
-hardware secret tied to that specific chip. The computer checks the answer, and if it
+hardware signature tied to that specific chip. The computer checks the answer, and if it
 matches, it trusts the key. It will save the answer and send it again later and it
 won't work, because the next question is different.
 
@@ -56,7 +56,7 @@ python tools/verifier.py --port COM5 --status
   sensor   none fitted
 ```
 
-That works even after the session is revoked, which is handy when you're
+This works after the session is revoked, which is handy when you're
 working out why something stopped answering.
 
 ## If you don't have a Teensy
