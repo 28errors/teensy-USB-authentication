@@ -2,12 +2,12 @@
 
 A Teensy that proves it's really itself.
 
-Your computer asks it a random question. The key signs the question using a
-secret tied to that specific chip. The computer checks the answer, and if it
-matches, it trusts the key. Save the answer and send it again later and it
+Your computer asks it a question. The key signs the question using a
+hardware secret tied to that specific chip. The computer checks the answer, and if it
+matches, it trusts the key. It will save the answer and send it again later and it
 won't work, because the next question is different.
 
-It runs on a real Teensy, in an ARM emulator on my laptop, and on the PC
+It runs on a real Teensy, in an QEMU ARM emulator on my laptop, and on the PC
 itself, all from the same code.
 
 ## Try it on your own Teensy
